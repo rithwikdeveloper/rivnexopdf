@@ -17,7 +17,7 @@ export const adminLogin = createServerFn({ method: "POST" })
     z.object({ username: z.string().trim().toLowerCase().min(1).max(64), password: z.string().min(1).max(200) }).parse(d),
   )
   .handler(async ({ data }) => {
-    const ip = (getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? "unknown").split(",")[0].trim();
+    const ip = (getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? "unknown").split(",")[0]?.trim() ?? "unknown";
     const keys = [`u:${data.username}`, `ip:${ip}`];
     const since = new Date(Date.now() - WINDOW_MIN * 60_000).toISOString();
     for (const key of keys) {
