@@ -21,8 +21,11 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminActivityRouteImport } from './routes/admin.activity'
+import { Route as AdminFaqsRouteImport } from './routes/admin.faqs'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as AdminToolsRouteImport } from './routes/admin.tools'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
+import { Route as AdminWebsiteRouteImport } from './routes/admin.website'
 import { Route as AuthenticatedToolsSlugRouteImport } from './routes/_authenticated/tools.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -84,14 +87,29 @@ const AdminActivityRoute = AdminActivityRouteImport.update({
   path: '/activity',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminFaqsRoute = AdminFaqsRouteImport.update({
+  id: '/faqs',
+  path: '/faqs',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/login',
   path: '/login',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminToolsRoute = AdminToolsRouteImport.update({
+  id: '/tools',
+  path: '/tools',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminWebsiteRoute = AdminWebsiteRouteImport.update({
+  id: '/website',
+  path: '/website',
   getParentRoute: () => AdminRoute,
 } as any)
 const AuthenticatedToolsSlugRoute = AuthenticatedToolsSlugRouteImport.update({
@@ -111,8 +129,11 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin/activity': typeof AdminActivityRoute
+  '/admin/faqs': typeof AdminFaqsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/tools': typeof AdminToolsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/website': typeof AdminWebsiteRoute
   '/admin/': typeof AdminIndexRoute
   '/tools/$slug': typeof AuthenticatedToolsSlugRoute
 }
@@ -126,8 +147,11 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin/activity': typeof AdminActivityRoute
+  '/admin/faqs': typeof AdminFaqsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/tools': typeof AdminToolsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/website': typeof AdminWebsiteRoute
   '/admin': typeof AdminIndexRoute
   '/tools/$slug': typeof AuthenticatedToolsSlugRoute
 }
@@ -144,8 +168,11 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/admin/activity': typeof AdminActivityRoute
+  '/admin/faqs': typeof AdminFaqsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/tools': typeof AdminToolsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/website': typeof AdminWebsiteRoute
   '/admin/': typeof AdminIndexRoute
   '/_authenticated/tools/$slug': typeof AuthenticatedToolsSlugRoute
 }
@@ -162,8 +189,11 @@ export interface FileRouteTypes {
     | '/terms'
     | '/account'
     | '/admin/activity'
+    | '/admin/faqs'
     | '/admin/login'
+    | '/admin/tools'
     | '/admin/users'
+    | '/admin/website'
     | '/admin/'
     | '/tools/$slug'
   fileRoutesByTo: FileRoutesByTo
@@ -177,8 +207,11 @@ export interface FileRouteTypes {
     | '/terms'
     | '/account'
     | '/admin/activity'
+    | '/admin/faqs'
     | '/admin/login'
+    | '/admin/tools'
     | '/admin/users'
+    | '/admin/website'
     | '/admin'
     | '/tools/$slug'
   id:
@@ -194,8 +227,11 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/account'
     | '/admin/activity'
+    | '/admin/faqs'
     | '/admin/login'
+    | '/admin/tools'
     | '/admin/users'
+    | '/admin/website'
     | '/admin/'
     | '/_authenticated/tools/$slug'
   fileRoutesById: FileRoutesById
@@ -298,6 +334,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminActivityRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/faqs': {
+      id: '/admin/faqs'
+      path: '/faqs'
+      fullPath: '/admin/faqs'
+      preLoaderRoute: typeof AdminFaqsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/login': {
       id: '/admin/login'
       path: '/login'
@@ -305,11 +348,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/tools': {
+      id: '/admin/tools'
+      path: '/tools'
+      fullPath: '/admin/tools'
+      preLoaderRoute: typeof AdminToolsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/users': {
       id: '/admin/users'
       path: '/users'
       fullPath: '/admin/users'
       preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/website': {
+      id: '/admin/website'
+      path: '/website'
+      fullPath: '/admin/website'
+      preLoaderRoute: typeof AdminWebsiteRouteImport
       parentRoute: typeof AdminRoute
     }
     '/_authenticated/tools/$slug': {
@@ -337,15 +394,21 @@ const AuthenticatedRouteRouteWithChildren =
 
 interface AdminRouteChildren {
   AdminActivityRoute: typeof AdminActivityRoute
+  AdminFaqsRoute: typeof AdminFaqsRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  AdminToolsRoute: typeof AdminToolsRoute
   AdminUsersRoute: typeof AdminUsersRoute
+  AdminWebsiteRoute: typeof AdminWebsiteRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminActivityRoute: AdminActivityRoute,
+  AdminFaqsRoute: AdminFaqsRoute,
   AdminLoginRoute: AdminLoginRoute,
+  AdminToolsRoute: AdminToolsRoute,
   AdminUsersRoute: AdminUsersRoute,
+  AdminWebsiteRoute: AdminWebsiteRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 
