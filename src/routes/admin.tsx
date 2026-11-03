@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { adminRecordLogout } from "@/lib/admin.functions";
-import { adminAccessQuery } from "@/hooks/use-admin-access";
+import { useAdminAccess } from "@/hooks/use-admin-access";
 import { useSession } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/admin-shell";
@@ -31,7 +31,7 @@ function AdminLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { session, ready } = useSession();
   const signedIn = ready && !!session;
-  const access = useQueryClient() && useAdminAccessQuery(signedIn);
+  const access = useAdminAccess(signedIn);
   const isLoginPage = pathname === "/admin/login";
   const isAdmin = !!access.data?.isAdmin && access.data?.status !== "suspended";
   const checking = signedIn && access.isPending;
@@ -76,9 +76,6 @@ function AdminLayout() {
   );
 }
 
-function useAdminAccessQuery(enabled: boolean) {
-  return useQuery({ ...adminAccessQuery, enabled });
-}
 
 function AdminNotice({ text }: { text: string }) {
   return (
