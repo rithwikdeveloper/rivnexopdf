@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
-    redirect: typeof s.redirect === "string" && s.redirect.startsWith("/") && !s.redirect.startsWith("//") ? s.redirect : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } => {
+    const value = s["redirect"];
+    const safe = typeof value === "string" && value.startsWith("/") && !value.startsWith("//");
+    return safe ? { redirect: value } : {};
+  },
   head: () => ({
     meta: [
       { title: "Sign in — RIVNEXO PDF" },
