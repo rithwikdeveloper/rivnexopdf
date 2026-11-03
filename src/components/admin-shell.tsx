@@ -35,12 +35,12 @@ import {
 
 const NAV = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { to: "/admin/users", label: "Users", icon: Users },
-  { to: "/admin/website", label: "Website", icon: Globe },
-  { to: "/admin/tools", label: "PDF tools", icon: Wrench },
-  { to: "/admin/faqs", label: "FAQs", icon: HelpCircle },
-  { to: "/admin/settings", label: "Settings", icon: Settings },
-  { to: "/admin/activity", label: "Activity", icon: Activity },
+  { to: "/admin/users", label: "Users", icon: Users, exact: false },
+  { to: "/admin/website", label: "Website", icon: Globe, exact: false },
+  { to: "/admin/tools", label: "PDF tools", icon: Wrench, exact: false },
+  { to: "/admin/faqs", label: "FAQs", icon: HelpCircle, exact: false },
+  { to: "/admin/settings", label: "Settings", icon: Settings, exact: false },
+  { to: "/admin/activity", label: "Activity", icon: Activity, exact: false },
 ] as const;
 
 export type AdminNavPath = (typeof NAV)[number]["to"];
