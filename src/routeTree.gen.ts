@@ -23,6 +23,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminActivityRouteImport } from './routes/admin.activity'
 import { Route as AdminFaqsRouteImport } from './routes/admin.faqs'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminToolsRouteImport } from './routes/admin.tools'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminWebsiteRouteImport } from './routes/admin.website'
@@ -97,6 +98,11 @@ const AdminLoginRoute = AdminLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminToolsRoute = AdminToolsRouteImport.update({
   id: '/tools',
   path: '/tools',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/admin/activity': typeof AdminActivityRoute
   '/admin/faqs': typeof AdminFaqsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/tools': typeof AdminToolsRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/website': typeof AdminWebsiteRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/admin/activity': typeof AdminActivityRoute
   '/admin/faqs': typeof AdminFaqsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/tools': typeof AdminToolsRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/website': typeof AdminWebsiteRoute
@@ -170,6 +178,7 @@ export interface FileRoutesById {
   '/admin/activity': typeof AdminActivityRoute
   '/admin/faqs': typeof AdminFaqsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/settings': typeof AdminSettingsRoute
   '/admin/tools': typeof AdminToolsRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/website': typeof AdminWebsiteRoute
@@ -191,6 +200,7 @@ export interface FileRouteTypes {
     | '/admin/activity'
     | '/admin/faqs'
     | '/admin/login'
+    | '/admin/settings'
     | '/admin/tools'
     | '/admin/users'
     | '/admin/website'
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/admin/activity'
     | '/admin/faqs'
     | '/admin/login'
+    | '/admin/settings'
     | '/admin/tools'
     | '/admin/users'
     | '/admin/website'
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/admin/activity'
     | '/admin/faqs'
     | '/admin/login'
+    | '/admin/settings'
     | '/admin/tools'
     | '/admin/users'
     | '/admin/website'
@@ -348,6 +360,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLoginRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/tools': {
       id: '/admin/tools'
       path: '/tools'
@@ -396,6 +415,7 @@ interface AdminRouteChildren {
   AdminActivityRoute: typeof AdminActivityRoute
   AdminFaqsRoute: typeof AdminFaqsRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
   AdminToolsRoute: typeof AdminToolsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminWebsiteRoute: typeof AdminWebsiteRoute
@@ -406,6 +426,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminActivityRoute: AdminActivityRoute,
   AdminFaqsRoute: AdminFaqsRoute,
   AdminLoginRoute: AdminLoginRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
   AdminToolsRoute: AdminToolsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminWebsiteRoute: AdminWebsiteRoute,
