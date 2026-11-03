@@ -271,3 +271,59 @@ export const adminListAudit = createServerFn({ method: "POST" })
     if (error) throw new Error("Could not load activity");
     return { rows: rows ?? [], hasMore: (rows ?? []).length === size };
   });
+
+/** Publishable-key client that never persists a session; used to verify a password server-side. */
+function publishableClient() {
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+  return createClient<Database>(process.env["SUPABASE_URL"]!, key, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const h = new Headers(init?.headers);
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
+        h.set("apikey", key);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
+  });
+}
+
+export const adminGetAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const [{ data: acct }, { data: u }] = await Promise.all([
+      supabaseAdmin.from("admin_accounts").select("username").eq("user_id", context.userId).maybeSingle(),
+      supabaseAdmin.auth.admin.getUserById(context.userId),
+    ]);
+    return { username: acct?.username ?? null, email: u?.user?.email ?? null };
+  });
+
+/** Changing the administrator password requires the current one. Never logged, never returned. */
+export const adminChangePassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ currentPassword: z.string().min(1).max(200), newPassword: z.string().min(8).max(200) }).parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    await assertAdmin(context.supabase, context.userId);
+    const { data: acct } = await supabaseAdmin.from("admin_accounts").select("username").eq("user_id", context.userId).maybeSingle();
+    const label = acct?.username ?? undefined;
+    const { data: u } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+    const email = u?.user?.email;
+    if (!email) {
+      await audit(context.userId, "admin.password_change", null, "failure", { reason: "no_email" }, label);
+      throw new Error("This account has no email address on file, so the password cannot be verified.");
+    }
+    const pub = publishableClient();
+    const { data: signed, error } = await pub.auth.signInWithPassword({ email, password: data.currentPassword });
+    if (error || !signed.session) {
+      await audit(context.userId, "admin.password_change", null, "denied", { reason: "current_password" }, label);
+      throw new Error("Your current password is not correct.");
+    }
+    await pub.auth.signOut().catch(() => undefined);
+    const { error: upd } = await supabaseAdmin.auth.admin.updateUserById(context.userId, { password: data.newPassword });
+    await audit(context.userId, "admin.password_change", null, upd ? "failure" : "success", {}, label);
+    if (upd) throw new Error("Could not change the password. Please try again.");
+    return { ok: true };
+  });

@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string } => ({
-    redirect: typeof s.redirect === "string" && s.redirect.startsWith("/") && !s.redirect.startsWith("//") ? s.redirect : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } => {
+    const value = s["redirect"];
+    const safe = typeof value === "string" && value.startsWith("/") && !value.startsWith("//");
+    return safe ? { redirect: value } : {};
+  },
   head: () => ({
     meta: [
       { title: "Sign in — RIVNEXO PDF" },
@@ -36,12 +38,18 @@ function AuthPage() {
     if (mode === "in") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setBusy(false);
-      if (error) return toast.error("Invalid email or password.");
+      if (error) {
+        toast.error("Invalid email or password.");
+        return;
+      }
       navigate({ to: redirect ?? "/" });
     } else {
       const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
       setBusy(false);
-      if (error) return toast.error(error.message);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
       toast.success("Check your email to confirm your account.");
     }
   }
