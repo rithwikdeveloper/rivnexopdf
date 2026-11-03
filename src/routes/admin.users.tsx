@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 function usersQuery(page: number) {
   return queryOptions({
     queryKey: ["admin-users", page],
-    queryFn: () => adminListUsers({ page }),
+    queryFn: () => adminListUsers({ data: { page } }),
     retry: false,
   });
 }
@@ -44,7 +44,7 @@ function UsersPage() {
 
   async function setStatus(userId: string, status: "active" | "suspended") {
     try {
-      await adminSetUserStatus({ userId, status });
+      await adminSetUserStatus({ data: { userId, status } });
       toast.success(status === "suspended" ? "Account suspended." : "Account restored.");
       await qc.invalidateQueries();
     } catch (err) {

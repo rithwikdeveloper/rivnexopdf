@@ -74,18 +74,26 @@ function ToolEditor({ tool }: { tool: Tool }) {
     message !== (tool.maintenance_message ?? "");
 
   async function save() {
-    if (!name.trim()) return toast.error("A display name is required.");
-    if (!category.trim()) return toast.error("A category is required.");
+    if (!name.trim()) {
+      toast.error("A display name is required.");
+      return;
+    }
+    if (!category.trim()) {
+      toast.error("A category is required.");
+      return;
+    }
     setBusy(true);
     try {
       await adminUpdateTool({
-        slug: tool.slug,
-        name: name.trim(),
-        description: description.trim(),
-        category: category.trim(),
-        sort_order: sortOrder,
-        enabled,
-        maintenance_message: enabled ? null : message.trim() || null,
+        data: {
+          slug: tool.slug,
+          name: name.trim(),
+          description: description.trim(),
+          category: category.trim(),
+          sort_order: sortOrder,
+          enabled,
+          maintenance_message: enabled ? null : message.trim() || null,
+        },
       });
       await qc.invalidateQueries({ queryKey: siteQuery.queryKey });
       toast.success(`${name.trim()} saved.`);

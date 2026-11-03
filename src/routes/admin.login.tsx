@@ -35,7 +35,7 @@ function AdminLoginPage() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const res = await adminLogin({ username, password }).catch(() => ({
+    const res = await adminLogin({ data: { username, password } }).catch(() => ({
       ok: false as const,
       error: "Sign-in is unavailable right now. Please try again.",
     }));

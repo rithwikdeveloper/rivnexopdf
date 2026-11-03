@@ -89,7 +89,7 @@ function FaqsPage() {
                 onDone={refresh}
                 onDelete={async () => {
                   try {
-                    await adminDeleteFaq({ id: f.id });
+                    await adminDeleteFaq({ data: { id: f.id } });
                     toast.success("Question deleted.");
                     await refresh();
                   } catch (err) {
@@ -124,16 +124,24 @@ function FaqEditor({
   const [busy, setBusy] = useState(false);
 
   async function save() {
-    if (question.trim().length < 3) return toast.error("The question needs at least 3 characters.");
-    if (!answer.trim()) return toast.error("An answer is required.");
+    if (question.trim().length < 3) {
+      toast.error("The question needs at least 3 characters.");
+      return;
+    }
+    if (!answer.trim()) {
+      toast.error("An answer is required.");
+      return;
+    }
     setBusy(true);
     try {
       await adminSaveFaq({
-        id: faq?.id ?? null,
-        question: question.trim(),
-        answer: answer.trim(),
-        sort_order: sortOrder,
-        published,
+        data: {
+          id: faq?.id ?? null,
+          question: question.trim(),
+          answer: answer.trim(),
+          sort_order: sortOrder,
+          published,
+        },
       });
       toast.success(faq ? "Question updated." : "Question added.");
       await onDone();

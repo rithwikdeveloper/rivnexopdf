@@ -53,7 +53,7 @@ function AdminLayout() {
     events.forEach((e) => window.addEventListener(e, bump, { passive: true }));
     const timer = window.setInterval(async () => {
       if (Date.now() - last <= IDLE_MS) return;
-      await adminRecordLogout({ reason: "idle" }).catch(() => undefined);
+      await adminRecordLogout({ data: { reason: "idle" } }).catch(() => undefined);
       await qc.cancelQueries();
       await supabase.auth.signOut();
       void navigate({ to: "/admin/login", replace: true });

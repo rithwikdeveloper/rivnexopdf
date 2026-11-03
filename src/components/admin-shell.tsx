@@ -56,7 +56,7 @@ export function AdminSignOut({ className }: { className?: string }) {
 
   async function signOut() {
     setBusy(true);
-    await adminRecordLogout({ reason: "manual" }).catch(() => undefined);
+    await adminRecordLogout({ data: { reason: "manual" } }).catch(() => undefined);
     await qc.cancelQueries();
     await supabase.auth.signOut();
     navigate({ to: "/admin/login", replace: true });
@@ -137,8 +137,8 @@ export function AdminPageHeader({
   action,
 }: {
   title: string;
-  description?: string;
-  action?: ReactNode;
+  description?: string | undefined;
+  action?: ReactNode | undefined;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
@@ -158,11 +158,11 @@ export function Panel({
   footer,
   className,
 }: {
-  title?: string;
-  description?: string;
+  title?: string | undefined;
+  description?: string | undefined;
   children: ReactNode;
-  footer?: ReactNode;
-  className?: string;
+  footer?: ReactNode | undefined;
+  className?: string | undefined;
 }) {
   return (
     <section className={"paper p-5 " + (className ?? "")}>
@@ -182,9 +182,9 @@ export function Field({
   children,
 }: {
   label: string;
-  hint?: string;
-  error?: string;
-  htmlFor?: string;
+  hint?: string | undefined;
+  error?: string | undefined;
+  htmlFor?: string | undefined;
   children: ReactNode;
 }) {
   return (
@@ -211,12 +211,12 @@ export function TextField({
   label: string;
   value: string;
   onChange: (v: string) => void;
-  hint?: string;
-  error?: string;
-  id?: string;
-  type?: string;
-  placeholder?: string;
-  maxLength?: number;
+  hint?: string | undefined;
+  error?: string | undefined;
+  id?: string | undefined;
+  type?: string | undefined;
+  placeholder?: string | undefined;
+  maxLength?: number | undefined;
 }) {
   return (
     <Field label={label} hint={hint} error={error} htmlFor={id}>
@@ -245,11 +245,11 @@ export function TextAreaField({
   label: string;
   value: string;
   onChange: (v: string) => void;
-  hint?: string;
-  error?: string;
-  id?: string;
-  rows?: number;
-  maxLength?: number;
+  hint?: string | undefined;
+  error?: string | undefined;
+  id?: string | undefined;
+  rows?: number | undefined;
+  maxLength?: number | undefined;
 }) {
   return (
     <Field label={label} hint={hint} error={error} htmlFor={id}>
@@ -271,7 +271,7 @@ export function SwitchField({
   onChange,
 }: {
   label: string;
-  description?: string;
+  description?: string | undefined;
   checked: boolean;
   onChange: (v: boolean) => void;
 }) {
@@ -339,10 +339,10 @@ export function ConfirmButton({
   label: string;
   confirmTitle: string;
   confirmDescription: string;
-  confirmLabel?: string;
+  confirmLabel?: string | undefined;
   onConfirm: () => Promise<void> | void;
-  variant?: "outline" | "destructive" | "default";
-  disabled?: boolean;
+  variant?: "outline" | "destructive" | "default" | undefined;
+  disabled?: boolean | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);

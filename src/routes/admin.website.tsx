@@ -75,7 +75,7 @@ function WebsitePage() {
     setErrors({});
     setBusy(true);
     try {
-      await adminSaveSite({ site: parsed.data, section: "website" });
+      await adminSaveSite({ data: { site: parsed.data, section: "website" } });
       await qc.invalidateQueries({ queryKey: siteQuery.queryKey });
       setDirty(false);
       toast.success("Website content saved.");

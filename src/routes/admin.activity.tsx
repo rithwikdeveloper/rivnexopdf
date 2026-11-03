@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 function auditQuery(page: number) {
   return queryOptions({
     queryKey: ["admin-audit", page],
-    queryFn: () => adminListAudit({ page }),
+    queryFn: () => adminListAudit({ data: { page } }),
     retry: false,
   });
 }

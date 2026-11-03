@@ -77,7 +77,7 @@ function SettingsPage() {
     }
     setBusy(true);
     try {
-      await adminSaveSite({ site: parsed.data, section: "settings" });
+      await adminSaveSite({ data: { site: parsed.data, section: "settings" } });
       await qc.invalidateQueries({ queryKey: siteQuery.queryKey });
       toast.success("Settings saved.");
     } catch (err) {
@@ -209,11 +209,17 @@ function ChangePasswordPanel() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (next.length < 8) return toast.error("The new password needs at least 8 characters.");
-    if (next !== confirm) return toast.error("The two new passwords do not match.");
+    if (next.length < 8) {
+      toast.error("The new password needs at least 8 characters.");
+      return;
+    }
+    if (next !== confirm) {
+      toast.error("The two new passwords do not match.");
+      return;
+    }
     setBusy(true);
     try {
-      await adminChangePassword({ currentPassword: current, newPassword: next });
+      await adminChangePassword({ data: { currentPassword: current, newPassword: next } });
       toast.success("Password changed. You stay signed in on this device.");
       setCurrent("");
       setNext("");
