@@ -230,8 +230,21 @@ export async function ocrPdf(file: File): Promise<PdfDownload> {
           y: pageHeight - bbox.y1 * scaleY,
           size: fontSize,
           font,
-          color: rgb(1, 1, 1),
-          opacity: 0.01,
+          color: rgb(0, 0, 0),
+          opacity: 0.001,
+        });
+      }
+      if (!words.length && result.data.text?.trim()) {
+        const fallbackLines = result.data.text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 200);
+        fallbackLines.forEach((line, index) => {
+          outputPage.drawText(line.slice(0, 180), {
+            x: 12,
+            y: pageHeight - 18 - index * 9,
+            size: 7,
+            font,
+            color: rgb(0, 0, 0),
+            opacity: 0.001,
+          });
         });
       }
       sourcePage.cleanup();

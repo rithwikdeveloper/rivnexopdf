@@ -260,6 +260,23 @@ function ToolPage() {
     }
   }
 
+  async function prepareEditorWithOcr() {
+    const file = files[0];
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    try {
+      const output = await ocrPdf(file);
+      setFiles([new File([output.blob], output.name, { type: "application/pdf" })]);
+      setEditorPage(1);
+      setSelectedTextIndex(null);
+    } catch (cause) {
+      setError(cause instanceof PdfToolError ? cause.message : "We couldn't run OCR on this PDF.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
       <Link to="/" className="mb-7 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
@@ -376,6 +393,14 @@ function ToolPage() {
                         ))}
                       </div>}
                     </div>
+                  </div>
+                )}
+                {files.length > 0 && editorViewport.width > 0 && editorItems.length === 0 && !busy && (
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800">
+                    <p>Selectable text kanipinchaledu. Scanned PDF ayithe OCR run chesi text select cheyyandi.</p>
+                    <Button size="sm" variant="outline" className="mt-3" onClick={() => void prepareEditorWithOcr()}>
+                      Run OCR for this PDF
+                    </Button>
                   </div>
                 )}
                 {selectedTextIndex !== null && editorItems[selectedTextIndex] && (
