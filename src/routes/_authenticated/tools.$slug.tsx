@@ -1,4 +1,4 @@
-import { useState, useRef, type ChangeEvent } from "react";
+import { useEffect, useState, useRef, type ChangeEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Download, FileImage, FileText, ShieldCheck, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSite } from "@/lib/site-query";
 import {
   addPageNumbers,
-  editPdf,
   replacePdfText,
   addWatermark,
   imagesToPdf,
@@ -15,10 +14,12 @@ import {
   PdfToolError,
   removePdfPages,
   renderPdfPage,
+  renderPdfEditorPage,
   renderPdfToImages,
   rotatePdf,
   splitPdf,
   type PdfDownload,
+  type PdfTextLayoutItem,
 } from "@/lib/pdf-browser";
 
 export const Route = createFileRoute("/_authenticated/tools/$slug")({
@@ -58,14 +59,19 @@ function ToolPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [pageRange, setPageRange] = useState("1");
   const [watermark, setWatermark] = useState("");
-  const [editText, setEditText] = useState("");
   const [replacementText, setReplacementText] = useState("");
+  const [selectedTextIndex, setSelectedTextIndex] = useState<number | null>(null);
+  const [editorItems, setEditorItems] = useState<PdfTextLayoutItem[]>([]);
+  const [editorViewport, setEditorViewport] = useState({ width: 0, height: 0 });
+  const [editorPage, setEditorPage] = useState(1);
+  const [editorPageCount, setEditorPageCount] = useState(0);
   const [outputs, setOutputs] = useState<PdfDownload[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [viewerPage, setViewerPage] = useState(1);
   const [viewerPageCount, setViewerPageCount] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const editorCanvasRef = useRef<HTMLCanvasElement>(null);
 
   if (!tool || !PDF_TOOLS.has(slug)) {
     return <div className="mx-auto max-w-3xl px-4 py-16">Tool not found.</div>;
@@ -78,6 +84,30 @@ function ToolPage() {
   const isEdit = slug === "edit";
   const inputLabel = isImageTool ? "Select JPG or PNG images" : isMerge ? "Select PDF files to merge" : "Select a PDF file";
 
+  useEffect(() => {
+    if (!isEdit || !files[0] || !editorCanvasRef.current) return;
+    let cancelled = false;
+    setBusy(true);
+    setError("");
+    void renderPdfEditorPage(files[0], editorPage, editorCanvasRef.current)
+      .then((result) => {
+        if (cancelled) return;
+        setEditorItems(result.items);
+        setEditorViewport({ width: result.width, height: result.height });
+        setEditorPageCount(result.pageCount);
+        setSelectedTextIndex(null);
+      })
+      .catch((cause) => {
+        if (!cancelled) setError(cause instanceof PdfToolError ? cause.message : "We couldn't display this PDF.");
+      })
+      .finally(() => {
+        if (!cancelled) setBusy(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [editorPage, files, isEdit]);
+
   function onFilesChanged(event: ChangeEvent<HTMLInputElement>) {
     const next = Array.from(event.currentTarget.files ?? []);
     setFiles(next);
@@ -85,6 +115,11 @@ function ToolPage() {
     setError("");
     setViewerPage(1);
     setViewerPageCount(0);
+    setEditorPage(1);
+    setEditorPageCount(0);
+    setEditorItems([]);
+    setEditorViewport({ width: 0, height: 0 });
+    setSelectedTextIndex(null);
   }
 
   async function runTool() {
@@ -157,7 +192,18 @@ function ToolPage() {
         case "edit": {
           const file = files[0];
           if (!file) throw new PdfToolError("Choose a PDF file first.");
-          result = [await replacePdfText(file, editText, replacementText)];
+          if (selectedTextIndex === null) throw new PdfToolError("Click text in the preview first.");
+          const selectedItem = editorItems[selectedTextIndex];
+          if (!selectedItem) throw new PdfToolError("Select text in the preview first.");
+          const occurrenceIndex = editorItems
+            .slice(0, selectedTextIndex)
+            .filter((item) => item.text.trim() === selectedItem.text.trim())
+            .length;
+          result = [await replacePdfText(file, selectedItem.text, replacementText, editorPage, occurrenceIndex)];
+          const output = result[0];
+          if (!output) throw new PdfToolError("The edited PDF could not be created.");
+          setFiles([new File([output.blob], output.name, { type: "application/pdf" })]);
+          setSelectedTextIndex(null);
           break;
         }
         case "page-numbers": {
@@ -283,19 +329,52 @@ function ToolPage() {
 
             {isEdit && (
               <div className="mt-5 space-y-4">
-                <div>
-                  <label htmlFor="edit-text" className="mb-2 block text-sm font-semibold">Text to find</label>
-                  <input
-                    id="edit-text"
-                    type="text"
-                    value={editText}
-                    onChange={(event) => setEditText(event.currentTarget.value)}
-                    maxLength={300}
-                    placeholder="For example: Old company name"
-                    className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                  <p className="mt-1.5 text-xs text-muted-foreground">Enter one complete text span exactly as it appears in the PDF.</p>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm font-semibold">PDF preview</p>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" disabled={busy || editorPage <= 1} onClick={() => setEditorPage((page) => page - 1)}>
+                      <ArrowLeft className="size-4" aria-hidden="true" />
+                    </Button>
+                    <span className="text-sm text-muted-foreground">Page {editorPage} of {editorPageCount || "—"}</span>
+                    <Button variant="outline" size="sm" disabled={busy || !editorPageCount || editorPage >= editorPageCount} onClick={() => setEditorPage((page) => page + 1)}>
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </Button>
+                  </div>
                 </div>
+                <p className="text-xs text-muted-foreground">Preview lo edit cheyyali anukune text meeda click cheyyandi.</p>
+                {files.length > 0 && (
+                  <div className="overflow-auto rounded-xl border border-border bg-muted/30 p-2 sm:p-4">
+                    <div className="relative mx-auto w-full max-w-[1100px]" style={{ aspectRatio: `${editorViewport.width || 612} / ${editorViewport.height || 792}` }}>
+                      <canvas ref={editorCanvasRef} className="absolute inset-0 h-full w-full" aria-label={`PDF page ${editorPage} preview`} />
+                      {editorViewport.width > 0 && <div className="absolute inset-0">
+                        {editorItems.map((item, index) => (
+                          <button
+                            key={`${index}-${item.x}-${item.y}`}
+                            type="button"
+                            title={`Select: ${item.text}`}
+                            aria-label={`Select text: ${item.text}`}
+                            onClick={() => setSelectedTextIndex(index)}
+                            className={`absolute overflow-hidden whitespace-nowrap rounded-sm text-left text-transparent outline-hidden transition-colors hover:bg-primary/20 focus-visible:bg-primary/25 ${selectedTextIndex === index ? "bg-primary/30 ring-2 ring-primary" : ""}`}
+                            style={{
+                              left: `${(item.x / editorViewport.width) * 100}%`,
+                              top: `${(item.y / editorViewport.height) * 100}%`,
+                              width: `${(item.width / editorViewport.width) * 100}%`,
+                              height: `${(item.height / editorViewport.height) * 100}%`,
+                            }}
+                          >
+                            {item.text}
+                          </button>
+                        ))}
+                      </div>}
+                    </div>
+                  </div>
+                )}
+                {selectedTextIndex !== null && editorItems[selectedTextIndex] && (
+                  <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
+                    <p className="text-sm font-semibold">Selected text</p>
+                    <p className="mt-1 break-words text-sm text-muted-foreground">{editorItems[selectedTextIndex].text}</p>
+                  </div>
+                )}
                 <div>
                   <label htmlFor="replacement-text" className="mb-2 block text-sm font-semibold">Replace with</label>
                   <input
@@ -307,7 +386,7 @@ function ToolPage() {
                     placeholder="For example: New company name"
                     className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   />
-                  <p className="mt-1.5 text-xs text-muted-foreground">The replacement is applied to every matching text span across the PDF.</p>
+                  <p className="mt-1.5 text-xs text-muted-foreground">Selected text matrame replace avutundi.</p>
                 </div>
               </div>
             )}
@@ -333,8 +412,8 @@ function ToolPage() {
             )}
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Button onClick={() => void runTool()} disabled={busy}>
-                {busy ? "Working…" : isViewer ? "Open PDF" : `Run ${tool.name}`}
+              <Button onClick={() => void runTool()} disabled={busy || (isEdit && selectedTextIndex === null)}>
+                {busy ? "Working…" : isViewer ? "Open PDF" : isEdit ? "Save text edit" : `Run ${tool.name}`}
                 {!busy && !isViewer && <Upload className="ml-2 size-4" aria-hidden="true" />}
               </Button>
               {files.length > 0 && (

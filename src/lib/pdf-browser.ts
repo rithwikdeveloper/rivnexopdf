@@ -99,6 +99,57 @@ export async function renderPdfPage(file: File, pageNumber: number, canvas: HTML
   }
 }
 
+export type PdfTextLayoutItem = {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export async function renderPdfEditorPage(
+  file: File,
+  pageNumber: number,
+  canvas: HTMLCanvasElement,
+): Promise<{ pageCount: number; width: number; height: number; items: PdfTextLayoutItem[] }> {
+  const pdfjs = await loadPdfJs();
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  try {
+    const document = await task.promise;
+    if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > document.numPages) {
+      throw new PdfToolError("That page is not in this PDF.");
+    }
+    const page = await document.getPage(pageNumber);
+    const baseViewport = page.getViewport({ scale: 1 });
+    const scale = Math.min(1.5, 1100 / baseViewport.width);
+    const viewport = page.getViewport({ scale });
+    const context = canvas.getContext("2d");
+    if (!context) throw new PdfToolError("Your browser could not open the PDF preview.");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    await page.render({ canvas, canvasContext: context, viewport }).promise;
+
+    const textContent = await page.getTextContent();
+    const items = textContent.items.flatMap((rawItem) => {
+      const item = rawItem as { str?: string; transform?: number[]; width?: number; height?: number };
+      if (!item.str?.trim() || !item.transform || item.transform.length < 6) return [];
+      const transformed = pdfjs.Util.transform(viewport.transform, item.transform);
+      const height = Math.max(Math.abs(item.height ?? 0) * scale, Math.abs(transformed[3] ?? 0), 10);
+      return [{
+        text: item.str,
+        x: transformed[4] ?? 0,
+        y: (transformed[5] ?? 0) - height,
+        width: Math.max((item.width ?? 0) * scale, 8),
+        height,
+      }];
+    });
+    page.cleanup();
+    return { pageCount: document.numPages, width: canvas.width, height: canvas.height, items };
+  } finally {
+    await task.destroy();
+  }
+}
+
 export async function renderPdfToImages(file: File): Promise<PdfDownload[]> {
   const pdfjs = await loadPdfJs();
   const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
@@ -252,7 +303,13 @@ export async function editPdf(file: File, text: string, pageNumber: number): Pro
   return pdfDownload(await document.save({ useObjectStreams: true }), `${fileStem(file.name)}-edited.pdf`);
 }
 
-export async function replacePdfText(file: File, findText: string, replacement: string): Promise<PdfDownload> {
+export async function replacePdfText(
+  file: File,
+  findText: string,
+  replacement: string,
+  targetPageNumber?: number,
+  occurrenceIndex?: number,
+): Promise<PdfDownload> {
   const needle = findText.trim();
   const replacementText = replacement.trim();
   if (!needle || needle.length > 300) throw new PdfToolError("Enter text to find, up to 300 characters.");
@@ -269,17 +326,22 @@ export async function replacePdfText(file: File, findText: string, replacement: 
   try {
     const pdf = await task.promise;
     const font = await document.embedFont(StandardFonts.Helvetica);
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-      const pdfPage = await pdf.getPage(pageNumber);
+    for (let currentPageNumber = 1; currentPageNumber <= pdf.numPages; currentPageNumber += 1) {
+      const pdfPage = await pdf.getPage(currentPageNumber);
       const textContent = await pdfPage.getTextContent();
-      const outputPage = document.getPage(pageNumber - 1);
+      const outputPage = document.getPage(currentPageNumber - 1);
       const { height: pageHeight } = outputPage.getSize();
+      let pageMatches = 0;
 
       for (const rawItem of textContent.items) {
         const item = rawItem as { str?: string; transform?: number[]; width?: number; height?: number };
         const value = item.str?.trim();
         const transform = item.transform;
         if (!value || !transform || transform.length < 6 || value !== needle) continue;
+        if (targetPageNumber !== undefined && targetPageNumber !== currentPageNumber) continue;
+        const matchIndex = pageMatches;
+        pageMatches += 1;
+        if (targetPageNumber !== undefined && occurrenceIndex !== undefined && matchIndex !== occurrenceIndex) continue;
 
         const fontSize = Math.min(48, Math.max(8, Math.hypot(transform[0] ?? 12, transform[1] ?? 0)));
         const x = transform[4] ?? 0;
