@@ -252,6 +252,68 @@ export async function editPdf(file: File, text: string, pageNumber: number): Pro
   return pdfDownload(await document.save({ useObjectStreams: true }), `${fileStem(file.name)}-edited.pdf`);
 }
 
+export async function replacePdfText(file: File, findText: string, replacement: string): Promise<PdfDownload> {
+  const needle = findText.trim();
+  const replacementText = replacement.trim();
+  if (!needle || needle.length > 300) throw new PdfToolError("Enter text to find, up to 300 characters.");
+  if (!replacementText || replacementText.length > 300) throw new PdfToolError("Enter replacement text, up to 300 characters.");
+  if (replacementText.includes("\n")) throw new PdfToolError("Replacement text must fit on one line.");
+
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const pdfjs = await loadPdfJs();
+  const sourceBytes = new Uint8Array(await file.arrayBuffer());
+  const document = await PDFDocument.load(sourceBytes);
+  const task = pdfjs.getDocument({ data: sourceBytes });
+  let replacements = 0;
+
+  try {
+    const pdf = await task.promise;
+    const font = await document.embedFont(StandardFonts.Helvetica);
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      const pdfPage = await pdf.getPage(pageNumber);
+      const textContent = await pdfPage.getTextContent();
+      const outputPage = document.getPage(pageNumber - 1);
+      const { height: pageHeight } = outputPage.getSize();
+
+      for (const rawItem of textContent.items) {
+        const item = rawItem as { str?: string; transform?: number[]; width?: number; height?: number };
+        const value = item.str?.trim();
+        const transform = item.transform;
+        if (!value || !transform || transform.length < 6 || value !== needle) continue;
+
+        const fontSize = Math.min(48, Math.max(8, Math.hypot(transform[0] ?? 12, transform[1] ?? 0)));
+        const x = transform[4] ?? 0;
+        const baseline = transform[5] ?? pageHeight / 2;
+        const replacementWidth = font.widthOfTextAtSize(replacementText, fontSize);
+        const originalWidth = item.width ?? font.widthOfTextAtSize(value, fontSize);
+        const boxWidth = Math.max(originalWidth, replacementWidth) + 6;
+
+        outputPage.drawRectangle({
+          x: x - 2,
+          y: baseline - fontSize * 0.3,
+          width: boxWidth,
+          height: fontSize * 1.25,
+          color: rgb(1, 1, 1),
+        });
+        outputPage.drawText(replacementText, {
+          x,
+          y: baseline,
+          size: fontSize,
+          font,
+          color: rgb(0.08, 0.08, 0.08),
+        });
+        replacements += 1;
+      }
+      pdfPage.cleanup();
+    }
+  } finally {
+    await task.destroy();
+  }
+
+  if (!replacements) throw new PdfToolError(`Could not find “${needle}” as a text span in this PDF.`);
+  return pdfDownload(await document.save({ useObjectStreams: true }), `${fileStem(file.name)}-edited.pdf`);
+}
+
 export async function addPageNumbers(file: File): Promise<PdfDownload> {
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const document = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));

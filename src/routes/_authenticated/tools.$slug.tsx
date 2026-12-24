@@ -7,6 +7,7 @@ import { useSite } from "@/lib/site-query";
 import {
   addPageNumbers,
   editPdf,
+  replacePdfText,
   addWatermark,
   imagesToPdf,
   mergePdfs,
@@ -58,6 +59,7 @@ function ToolPage() {
   const [pageRange, setPageRange] = useState("1");
   const [watermark, setWatermark] = useState("");
   const [editText, setEditText] = useState("");
+  const [replacementText, setReplacementText] = useState("");
   const [outputs, setOutputs] = useState<PdfDownload[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -155,8 +157,7 @@ function ToolPage() {
         case "edit": {
           const file = files[0];
           if (!file) throw new PdfToolError("Choose a PDF file first.");
-          const pageNumber = Number(pageRange);
-          result = [await editPdf(file, editText, pageNumber)];
+          result = [await replacePdfText(file, editText, replacementText)];
           break;
         }
         case "page-numbers": {
@@ -283,28 +284,30 @@ function ToolPage() {
             {isEdit && (
               <div className="mt-5 space-y-4">
                 <div>
-                  <label htmlFor="edit-text" className="mb-2 block text-sm font-semibold">Text to add</label>
-                  <textarea
+                  <label htmlFor="edit-text" className="mb-2 block text-sm font-semibold">Text to find</label>
+                  <input
                     id="edit-text"
+                    type="text"
                     value={editText}
                     onChange={(event) => setEditText(event.currentTarget.value)}
-                    maxLength={500}
-                    rows={4}
-                    placeholder="Enter text to place on the selected page"
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                  <p className="mt-1.5 text-xs text-muted-foreground">Text is added near the top of the page. Line breaks are preserved.</p>
-                </div>
-                <div>
-                  <label htmlFor="edit-page" className="mb-2 block text-sm font-semibold">Page number</label>
-                  <input
-                    id="edit-page"
-                    type="number"
-                    min="1"
-                    value={pageRange}
-                    onChange={(event) => setPageRange(event.currentTarget.value)}
+                    maxLength={300}
+                    placeholder="For example: Old company name"
                     className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   />
+                  <p className="mt-1.5 text-xs text-muted-foreground">Enter one complete text span exactly as it appears in the PDF.</p>
+                </div>
+                <div>
+                  <label htmlFor="replacement-text" className="mb-2 block text-sm font-semibold">Replace with</label>
+                  <input
+                    id="replacement-text"
+                    type="text"
+                    value={replacementText}
+                    onChange={(event) => setReplacementText(event.currentTarget.value)}
+                    maxLength={300}
+                    placeholder="For example: New company name"
+                    className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                  <p className="mt-1.5 text-xs text-muted-foreground">The replacement is applied to every matching text span across the PDF.</p>
                 </div>
               </div>
             )}
