@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSite } from "@/lib/site-query";
 import {
   addPageNumbers,
+  editPdf,
   addWatermark,
   imagesToPdf,
   mergePdfs,
@@ -42,6 +43,7 @@ const PDF_TOOLS = new Set([
   "image-to-pdf",
   "pdf-to-image",
   "watermark",
+  "edit",
   "page-numbers",
   "viewer",
 ]);
@@ -55,6 +57,7 @@ function ToolPage() {
   const [files, setFiles] = useState<File[]>([]);
   const [pageRange, setPageRange] = useState("1");
   const [watermark, setWatermark] = useState("");
+  const [editText, setEditText] = useState("");
   const [outputs, setOutputs] = useState<PdfDownload[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -70,6 +73,7 @@ function ToolPage() {
   const isMerge = slug === "merge";
   const isViewer = slug === "viewer";
   const needsRange = slug === "split" || slug === "delete-pages";
+  const isEdit = slug === "edit";
   const inputLabel = isImageTool ? "Select JPG or PNG images" : isMerge ? "Select PDF files to merge" : "Select a PDF file";
 
   function onFilesChanged(event: ChangeEvent<HTMLInputElement>) {
@@ -146,6 +150,13 @@ function ToolPage() {
           const file = files[0];
           if (!file) throw new PdfToolError("Choose a PDF file first.");
           result = [await addWatermark(file, watermark)];
+          break;
+        }
+        case "edit": {
+          const file = files[0];
+          if (!file) throw new PdfToolError("Choose a PDF file first.");
+          const pageNumber = Number(pageRange);
+          result = [await editPdf(file, editText, pageNumber)];
           break;
         }
         case "page-numbers": {
@@ -266,6 +277,35 @@ function ToolPage() {
                   placeholder="For example: CONFIDENTIAL"
                   className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 />
+              </div>
+            )}
+
+            {isEdit && (
+              <div className="mt-5 space-y-4">
+                <div>
+                  <label htmlFor="edit-text" className="mb-2 block text-sm font-semibold">Text to add</label>
+                  <textarea
+                    id="edit-text"
+                    value={editText}
+                    onChange={(event) => setEditText(event.currentTarget.value)}
+                    maxLength={500}
+                    rows={4}
+                    placeholder="Enter text to place on the selected page"
+                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                  <p className="mt-1.5 text-xs text-muted-foreground">Text is added near the top of the page. Line breaks are preserved.</p>
+                </div>
+                <div>
+                  <label htmlFor="edit-page" className="mb-2 block text-sm font-semibold">Page number</label>
+                  <input
+                    id="edit-page"
+                    type="number"
+                    min="1"
+                    value={pageRange}
+                    onChange={(event) => setPageRange(event.currentTarget.value)}
+                    className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </div>
               </div>
             )}
 

@@ -217,6 +217,41 @@ export async function addWatermark(file: File, text: string): Promise<PdfDownloa
   return pdfDownload(await document.save({ useObjectStreams: true }), `${fileStem(file.name)}-watermarked.pdf`);
 }
 
+export async function editPdf(file: File, text: string, pageNumber: number): Promise<PdfDownload> {
+  const label = text.trim();
+  if (!label || label.length > 500) throw new PdfToolError("Enter text up to 500 characters.");
+  if (!Number.isInteger(pageNumber) || pageNumber < 1) throw new PdfToolError("Enter a valid page number.");
+
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const document = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
+  if (pageNumber > document.getPageCount()) {
+    throw new PdfToolError(`Choose a page number from 1 to ${document.getPageCount()}.`);
+  }
+
+  const page = document.getPage(pageNumber - 1);
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const { width, height } = page.getSize();
+  const size = Math.min(24, Math.max(10, width / 25));
+  const lineHeight = size * 1.25;
+  const lines = label.split(/\r?\n/).slice(0, 12);
+  const x = 36;
+  const y = height - 48;
+
+  lines.forEach((line, index) => {
+    page.drawText(line.slice(0, 140), {
+      x,
+      y: y - index * lineHeight,
+      size,
+      font,
+      color: rgb(0.08, 0.08, 0.08),
+      maxWidth: Math.max(120, width - x * 2),
+      lineHeight,
+    });
+  });
+
+  return pdfDownload(await document.save({ useObjectStreams: true }), `${fileStem(file.name)}-edited.pdf`);
+}
+
 export async function addPageNumbers(file: File): Promise<PdfDownload> {
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const document = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
