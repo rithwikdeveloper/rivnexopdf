@@ -182,6 +182,68 @@ export async function renderPdfToImages(file: File): Promise<PdfDownload[]> {
   }
 }
 
+export async function ocrPdf(file: File): Promise<PdfDownload> {
+  const [{ PDFDocument, StandardFonts, rgb }, { createWorker }] = await Promise.all([
+    import("pdf-lib"),
+    import("tesseract.js"),
+  ]);
+  const pdfjs = await loadPdfJs();
+  const sourceBytes = new Uint8Array(await file.arrayBuffer());
+  const document = await PDFDocument.load(sourceBytes);
+  const task = pdfjs.getDocument({ data: sourceBytes });
+  const worker = await createWorker("eng");
+
+  try {
+    const pdf = await task.promise;
+    if (pdf.numPages > 20) throw new PdfToolError("OCR supports PDFs with up to 20 pages at a time.");
+    const font = await document.embedFont(StandardFonts.Helvetica);
+    const canvas = window.document.createElement("canvas");
+
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      const sourcePage = await pdf.getPage(pageNumber);
+      const baseViewport = sourcePage.getViewport({ scale: 1 });
+      const scale = Math.min(2, 1600 / baseViewport.width);
+      const viewport = sourcePage.getViewport({ scale });
+      const context = canvas.getContext("2d");
+      if (!context) throw new PdfToolError("Your browser could not prepare this PDF for OCR.");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      await sourcePage.render({ canvas, canvasContext: context, viewport }).promise;
+
+      const result = await worker.recognize(canvas);
+      const outputPage = document.getPage(pageNumber - 1);
+      const { width: pageWidth, height: pageHeight } = outputPage.getSize();
+      const scaleX = pageWidth / canvas.width;
+      const scaleY = pageHeight / canvas.height;
+      const words = ((result.data as unknown as { words?: unknown[] }).words ?? []) as Array<{
+        text?: string;
+        bbox?: { x0: number; y0: number; x1: number; y1: number };
+      }>;
+
+      for (const word of words) {
+        const text = word.text?.trim();
+        const bbox = word.bbox;
+        if (!text || !bbox) continue;
+        const fontSize = Math.max(6, Math.min(36, (bbox.y1 - bbox.y0) * scaleY));
+        outputPage.drawText(text, {
+          x: bbox.x0 * scaleX,
+          y: pageHeight - bbox.y1 * scaleY,
+          size: fontSize,
+          font,
+          color: rgb(1, 1, 1),
+          opacity: 0.01,
+        });
+      }
+      sourcePage.cleanup();
+    }
+  } finally {
+    await worker.terminate();
+    await task.destroy();
+  }
+
+  return pdfDownload(await document.save({ useObjectStreams: true }), `${fileStem(file.name)}-ocr.pdf`);
+}
+
 export async function mergePdfs(files: File[]): Promise<PdfDownload> {
   if (files.length < 2) throw new PdfToolError("Choose at least two PDF files to merge.");
   const { PDFDocument } = await import("pdf-lib");

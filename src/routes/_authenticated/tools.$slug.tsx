@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSite } from "@/lib/site-query";
 import {
   addPageNumbers,
+  ocrPdf,
   replacePdfText,
   addWatermark,
   imagesToPdf,
@@ -46,6 +47,7 @@ const PDF_TOOLS = new Set([
   "pdf-to-image",
   "watermark",
   "edit",
+  "ocr",
   "page-numbers",
   "viewer",
 ]);
@@ -82,6 +84,7 @@ function ToolPage() {
   const isViewer = slug === "viewer";
   const needsRange = slug === "split" || slug === "delete-pages";
   const isEdit = slug === "edit";
+  const isOcr = slug === "ocr";
   const inputLabel = isImageTool ? "Select JPG or PNG images" : isMerge ? "Select PDF files to merge" : "Select a PDF file";
 
   useEffect(() => {
@@ -204,6 +207,12 @@ function ToolPage() {
           if (!output) throw new PdfToolError("The edited PDF could not be created.");
           setFiles([new File([output.blob], output.name, { type: "application/pdf" })]);
           setSelectedTextIndex(null);
+          break;
+        }
+        case "ocr": {
+          const file = files[0];
+          if (!file) throw new PdfToolError("Choose a PDF file first.");
+          result = [await ocrPdf(file)];
           break;
         }
         case "page-numbers": {
@@ -394,6 +403,12 @@ function ToolPage() {
             {slug === "compress" && (
               <p className="mt-5 rounded-lg bg-muted px-4 py-3 text-xs leading-5 text-muted-foreground">
                 This creates a compactly structured copy. It may not shrink image-heavy files; advanced image recompression can reduce quality and is not applied here.
+              </p>
+            )}
+
+            {isOcr && (
+              <p className="mt-5 rounded-lg bg-muted px-4 py-3 text-xs leading-5 text-muted-foreground">
+                OCR recognizes scanned pages in English and adds an invisible searchable text layer. You can then open the OCR output in Edit PDF and click the recognized text to replace it.
               </p>
             )}
 

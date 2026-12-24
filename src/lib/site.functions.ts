@@ -37,6 +37,17 @@ export const getPublicSite = createServerFn({ method: "GET" }).handler(async () 
       maintenance_message: null,
     });
   }
+  if (!tools.some((tool) => tool.slug === "ocr")) {
+    tools.push({
+      slug: "ocr",
+      name: "OCR PDF",
+      description: "Make scanned PDFs searchable with browser-based English OCR.",
+      category: "Convert",
+      sort_order: 11,
+      enabled: true,
+      maintenance_message: null,
+    });
+  }
   tools.sort((left, right) => left.sort_order - right.sort_order);
   return { site: mergeSite(s.data?.value), tools, faqs: f.data ?? [] };
 });
