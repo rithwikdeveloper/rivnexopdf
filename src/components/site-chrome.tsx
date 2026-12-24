@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Menu, X, FileText } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useSite } from "@/lib/site-query";
 import { useSession } from "@/hooks/use-session";
 import { Button } from "@/components/ui/button";
@@ -12,9 +12,7 @@ export function Brand() {
       {site.logoUrl ? (
         <img src={site.logoUrl} alt="" className="h-8 w-8 rounded object-contain" referrerPolicy="no-referrer" />
       ) : (
-        <span className="grid h-8 w-8 place-items-center rounded-md bg-primary text-primary-foreground">
-          <FileText className="h-4 w-4" />
-        </span>
+        <img src="/icon-512.png" alt="" className="h-8 w-8 rounded object-contain" />
       )}
       <span>{site.siteName}</span>
     </Link>
