@@ -9,6 +9,16 @@ export const safeUrl = z
 
 const text = (max: number) => z.string().trim().max(max);
 
+const defaultAbout = `RIVNEXO PDF provides simple, free tools for everyday PDF tasks.
+
+Our tools help you merge, split, compress, convert, rotate, watermark and organize PDF files directly in your browser. The interface is designed to be clear and practical, so you can finish common document tasks without complicated software.
+
+Whenever possible, processing happens in your browser. This means your files can stay on your device while you work. You are always responsible for reviewing the output and keeping backup copies of important documents.
+
+RIVNEXO PDF is built for students, professionals, small businesses and anyone who needs a straightforward way to work with PDFs.
+
+For questions or feedback, please use the contact details published on this website.`;
+
 const defaultTerms = `Last updated: December 24, 2026
 
 1. Acceptance of these terms
@@ -97,7 +107,7 @@ export const defaultSite: Site = {
     { label: "Privacy", url: "/privacy" },
     { label: "Terms", url: "/terms" },
   ],
-  about: "",
+  about: defaultAbout,
   contactEmail: "",
   contactText: "",
   helpText: "",
@@ -115,6 +125,7 @@ export function mergeSite(value: unknown): Site {
   const candidate = {
     ...defaultSite,
     ...v,
+    about: v.about?.trim() ? v.about : defaultSite.about,
     terms: v.terms?.trim() ? v.terms : defaultSite.terms,
     nav: { ...defaultSite.nav, ...(v.nav ?? {}) },
   };
