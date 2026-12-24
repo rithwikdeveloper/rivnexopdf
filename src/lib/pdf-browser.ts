@@ -47,7 +47,7 @@ function pdfDownload(bytes: Uint8Array, name: string): PdfDownload {
 
 async function loadPdfJs() {
   const [pdfjs, worker] = await Promise.all([
-    import("pdfjs-dist/build/pdf.mjs"),
+    import("pdfjs-dist"),
     import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
   ]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;

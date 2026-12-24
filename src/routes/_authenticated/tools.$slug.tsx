@@ -82,7 +82,7 @@ function ToolPage() {
   }
 
   async function runTool() {
-    if (!tool.enabled) return;
+    if (!tool || !tool.enabled) return;
     if (!files.length) {
       setError(isImageTool ? "Choose one or more images first." : "Choose a file first.");
       return;
