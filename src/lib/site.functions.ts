@@ -25,5 +25,18 @@ export const getPublicSite = createServerFn({ method: "GET" }).handler(async () 
     console.error("site load failed", s.error ?? t.error ?? f.error);
     throw new Error("Could not load website content");
   }
-  return { site: mergeSite(s.data?.value), tools: t.data ?? [], faqs: f.data ?? [] };
+  const tools = [...(t.data ?? [])];
+  if (!tools.some((tool) => tool.slug === "edit")) {
+    tools.push({
+      slug: "edit",
+      name: "Edit PDF",
+      description: "Add text to a selected page of a PDF in your browser.",
+      category: "Edit",
+      sort_order: 10,
+      enabled: true,
+      maintenance_message: null,
+    });
+  }
+  tools.sort((left, right) => left.sort_order - right.sort_order);
+  return { site: mergeSite(s.data?.value), tools, faqs: f.data ?? [] };
 });
