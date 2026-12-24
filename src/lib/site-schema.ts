@@ -152,7 +152,7 @@ export const defaultSite: Site = {
     { label: "Terms", url: "/terms" },
   ],
   about: defaultAbout,
-  contactEmail: "",
+  contactEmail: "rivnexo.app@gmail.com",
   contactText: "",
   helpText: "",
   privacy: defaultPrivacy,

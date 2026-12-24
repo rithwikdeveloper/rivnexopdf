@@ -16,12 +16,13 @@ export const Route = createFileRoute("/contact")({
   }),
   component: () => {
     const { site } = useSite();
+    const contactEmail = site.contactEmail || "rivnexo.app@gmail.com";
     return (
       <ContentPage title={site.nav.contact}>
         <PlainText text={site.contactText} empty="Contact details haven't been added yet." />
-        {site.contactEmail && (
+        {contactEmail && (
           <p>
-            Email: <a className="font-medium text-primary underline" href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+            Email: <a className="font-medium text-primary underline" href={`mailto:${contactEmail}`}>{contactEmail}</a>
           </p>
         )}
         {site.helpText && (
