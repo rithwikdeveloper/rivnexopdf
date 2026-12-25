@@ -21,32 +21,30 @@ export const getPublicSite = createServerFn({ method: "GET" }).handler(async () 
     sb.from("pdf_tools").select("slug,name,description,category,sort_order,enabled,maintenance_message").order("sort_order"),
     sb.from("faqs").select("id,question,answer,sort_order").order("sort_order"),
   ]);
-  if (s.error || t.error || f.error) {
-    console.error("site load failed", s.error ?? t.error ?? f.error);
+  if (s.error || f.error) {
+    console.error("site load failed", s.error ?? f.error);
     throw new Error("Could not load website content");
   }
+  if (t.error) console.error("PDF tools load failed; using the built-in catalog", t.error);
   const tools = [...(t.data ?? [])];
-  if (!tools.some((tool) => tool.slug === "edit")) {
-    tools.push({
-      slug: "edit",
-      name: "Edit PDF",
-      description: "Add text to a selected page of a PDF in your browser.",
-      category: "Edit",
-      sort_order: 10,
-      enabled: true,
-      maintenance_message: null,
-    });
-  }
-  if (!tools.some((tool) => tool.slug === "ocr")) {
-    tools.push({
-      slug: "ocr",
-      name: "OCR PDF",
-      description: "Make scanned PDFs searchable with browser-based English OCR.",
-      category: "Convert",
-      sort_order: 11,
-      enabled: true,
-      maintenance_message: null,
-    });
+  const fallbackTools = [
+    { slug: "merge", name: "Merge PDF", description: "Combine several PDFs into one file.", category: "Organize", sort_order: 1 },
+    { slug: "split", name: "Split PDF", description: "Extract a page range into a new PDF.", category: "Organize", sort_order: 2 },
+    { slug: "delete-pages", name: "Delete Pages", description: "Remove selected pages from a PDF.", category: "Organize", sort_order: 3 },
+    { slug: "rotate", name: "Rotate PDF", description: "Rotate all pages of a PDF.", category: "Organize", sort_order: 4 },
+    { slug: "compress", name: "Compress PDF", description: "Re-save a PDF with a compact structure.", category: "Optimize", sort_order: 5 },
+    { slug: "image-to-pdf", name: "Image to PDF", description: "Turn JPG or PNG images into a PDF.", category: "Convert", sort_order: 6 },
+    { slug: "pdf-to-image", name: "PDF to Image", description: "Export each page as a PNG image.", category: "Convert", sort_order: 7 },
+    { slug: "watermark", name: "Watermark", description: "Stamp text across every page.", category: "Edit", sort_order: 8 },
+    { slug: "page-numbers", name: "Page Numbers", description: "Add page numbers to every page.", category: "Edit", sort_order: 9 },
+    { slug: "edit", name: "Edit PDF", description: "Edit existing text in a PDF in your browser.", category: "Edit", sort_order: 10 },
+    { slug: "ocr", name: "OCR PDF", description: "Make scanned PDFs searchable with browser-based English OCR.", category: "Convert", sort_order: 11 },
+    { slug: "viewer", name: "PDF Viewer", description: "Read a PDF page by page in your browser.", category: "View", sort_order: 12 },
+  ];
+  for (const fallback of fallbackTools) {
+    if (!tools.some((tool) => tool.slug === fallback.slug)) {
+      tools.push({ ...fallback, enabled: true, maintenance_message: null });
+    }
   }
   tools.sort((left, right) => left.sort_order - right.sort_order);
   return { site: mergeSite(s.data?.value), tools, faqs: f.data ?? [] };
