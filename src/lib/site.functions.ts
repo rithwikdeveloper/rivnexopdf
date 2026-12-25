@@ -26,7 +26,7 @@ export const getPublicSite = createServerFn({ method: "GET" }).handler(async () 
     throw new Error("Could not load website content");
   }
   if (t.error) console.error("PDF tools load failed; using the built-in catalog", t.error);
-  const tools = [...(t.data ?? [])];
+  const tools = [...(t.data ?? [])].filter((tool) => !["translate-pdf", "sign-pdf"].includes(tool.slug));
   const fallbackTools = [
     { slug: "merge", name: "Merge PDF", description: "Combine several PDFs into one file.", category: "Organize", sort_order: 1 },
     { slug: "split", name: "Split PDF", description: "Extract a page range into a new PDF.", category: "Organize", sort_order: 2 },
@@ -51,8 +51,6 @@ export const getPublicSite = createServerFn({ method: "GET" }).handler(async () 
     { slug: "unlock-pdf", name: "Unlock PDF", description: "Remove a password from a PDF you are authorized to use.", category: "Security", sort_order: 21, enabled: false, maintenance_message: "PDF unlocking is coming soon." },
     { slug: "protect-pdf", name: "Protect PDF", description: "Protect a PDF with a password.", category: "Security", sort_order: 22, enabled: false, maintenance_message: "PDF password protection is coming soon." },
     { slug: "crop-pdf", name: "Crop PDF", description: "Crop PDF page margins and visible content.", category: "Edit", sort_order: 23, enabled: false, maintenance_message: "PDF cropping is coming soon." },
-    { slug: "translate-pdf", name: "Translate PDF", description: "Translate PDF text into another language.", category: "Convert", sort_order: 24, enabled: false, maintenance_message: "PDF translation is coming soon." },
-    { slug: "sign-pdf", name: "Sign PDF", description: "Add a signature to a PDF document.", category: "Edit", sort_order: 25, enabled: false, maintenance_message: "PDF signing is coming soon." },
   ];
   for (const fallback of fallbackTools) {
     if (!tools.some((tool) => tool.slug === fallback.slug)) {

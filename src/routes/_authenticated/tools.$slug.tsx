@@ -61,8 +61,6 @@ const PDF_TOOLS = new Set([
   "unlock-pdf",
   "protect-pdf",
   "crop-pdf",
-  "translate-pdf",
-  "sign-pdf",
 ]);
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 100 * 1024 * 1024;
