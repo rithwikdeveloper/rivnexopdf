@@ -40,10 +40,23 @@ export const getPublicSite = createServerFn({ method: "GET" }).handler(async () 
     { slug: "edit", name: "Edit PDF", description: "Edit existing text in a PDF in your browser.", category: "Edit", sort_order: 10 },
     { slug: "ocr", name: "OCR PDF", description: "Make scanned PDFs searchable with browser-based English OCR.", category: "Convert", sort_order: 11 },
     { slug: "viewer", name: "PDF Viewer", description: "Read a PDF page by page in your browser.", category: "View", sort_order: 12 },
+    { slug: "pdf-to-word", name: "PDF to Word", description: "Convert PDF content into an editable Word document.", category: "Convert", sort_order: 13, enabled: false, maintenance_message: "PDF to Word conversion is coming soon." },
+    { slug: "pdf-to-powerpoint", name: "PDF to PowerPoint", description: "Convert PDF pages into PowerPoint slides.", category: "Convert", sort_order: 14, enabled: false, maintenance_message: "PDF to PowerPoint conversion is coming soon." },
+    { slug: "pdf-to-excel", name: "PDF to Excel", description: "Extract PDF content into an Excel workbook.", category: "Convert", sort_order: 15, enabled: false, maintenance_message: "PDF to Excel conversion is coming soon." },
+    { slug: "word-to-pdf", name: "Word to PDF", description: "Convert Word documents into PDF files.", category: "Convert", sort_order: 16, enabled: false, maintenance_message: "Word to PDF conversion is coming soon." },
+    { slug: "powerpoint-to-pdf", name: "PowerPoint to PDF", description: "Convert PowerPoint presentations into PDF files.", category: "Convert", sort_order: 17, enabled: false, maintenance_message: "PowerPoint to PDF conversion is coming soon." },
+    { slug: "excel-to-pdf", name: "Excel to PDF", description: "Convert Excel workbooks into PDF files.", category: "Convert", sort_order: 18, enabled: false, maintenance_message: "Excel to PDF conversion is coming soon." },
+    { slug: "jpg-to-pdf", name: "JPG to PDF", description: "Turn JPG images into a PDF file.", category: "Convert", sort_order: 19, enabled: true, maintenance_message: null },
+    { slug: "html-to-pdf", name: "HTML to PDF", description: "Convert an HTML document into a PDF file.", category: "Convert", sort_order: 20, enabled: false, maintenance_message: "HTML to PDF conversion is coming soon." },
+    { slug: "unlock-pdf", name: "Unlock PDF", description: "Remove a password from a PDF you are authorized to use.", category: "Security", sort_order: 21, enabled: false, maintenance_message: "PDF unlocking is coming soon." },
+    { slug: "protect-pdf", name: "Protect PDF", description: "Protect a PDF with a password.", category: "Security", sort_order: 22, enabled: false, maintenance_message: "PDF password protection is coming soon." },
+    { slug: "crop-pdf", name: "Crop PDF", description: "Crop PDF page margins and visible content.", category: "Edit", sort_order: 23, enabled: false, maintenance_message: "PDF cropping is coming soon." },
+    { slug: "translate-pdf", name: "Translate PDF", description: "Translate PDF text into another language.", category: "Convert", sort_order: 24, enabled: false, maintenance_message: "PDF translation is coming soon." },
+    { slug: "sign-pdf", name: "Sign PDF", description: "Add a signature to a PDF document.", category: "Edit", sort_order: 25, enabled: false, maintenance_message: "PDF signing is coming soon." },
   ];
   for (const fallback of fallbackTools) {
     if (!tools.some((tool) => tool.slug === fallback.slug)) {
-      tools.push({ ...fallback, enabled: true, maintenance_message: null });
+      tools.push({ ...fallback, enabled: fallback.enabled ?? true, maintenance_message: fallback.maintenance_message ?? null });
     }
   }
   tools.sort((left, right) => left.sort_order - right.sort_order);

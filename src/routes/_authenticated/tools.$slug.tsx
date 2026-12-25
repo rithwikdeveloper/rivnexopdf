@@ -50,6 +50,19 @@ const PDF_TOOLS = new Set([
   "ocr",
   "page-numbers",
   "viewer",
+  "pdf-to-word",
+  "pdf-to-powerpoint",
+  "pdf-to-excel",
+  "word-to-pdf",
+  "powerpoint-to-pdf",
+  "excel-to-pdf",
+  "jpg-to-pdf",
+  "html-to-pdf",
+  "unlock-pdf",
+  "protect-pdf",
+  "crop-pdf",
+  "translate-pdf",
+  "sign-pdf",
 ]);
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 100 * 1024 * 1024;
@@ -79,7 +92,7 @@ function ToolPage() {
     return <div className="mx-auto max-w-3xl px-4 py-16">Tool not found.</div>;
   }
 
-  const isImageTool = slug === "image-to-pdf";
+  const isImageTool = slug === "image-to-pdf" || slug === "jpg-to-pdf";
   const isMerge = slug === "merge";
   const isViewer = slug === "viewer";
   const needsRange = slug === "split" || slug === "delete-pages";
@@ -178,6 +191,7 @@ function ToolPage() {
           break;
         }
         case "image-to-pdf":
+        case "jpg-to-pdf":
           result = [await imagesToPdf(files)];
           break;
         case "pdf-to-image": {
