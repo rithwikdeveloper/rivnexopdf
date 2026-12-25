@@ -4,8 +4,10 @@ import { ArrowLeft, ArrowRight, Download, FileImage, FileText, ShieldCheck, Uplo
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useSite } from "@/lib/site-query";
+import { cloudConvertFile } from "@/lib/cloudconvert.functions";
 import {
   addPageNumbers,
+  cropPdf,
   ocrPdf,
   replacePdfText,
   addWatermark,
@@ -73,6 +75,8 @@ function ToolPage() {
   const [pageRange, setPageRange] = useState("1");
   const [watermark, setWatermark] = useState("");
   const [replacementText, setReplacementText] = useState("");
+  const [cloudPassword, setCloudPassword] = useState("");
+  const [cropMargin, setCropMargin] = useState("24");
   const [selectedTextIndex, setSelectedTextIndex] = useState<number | null>(null);
   const [editorItems, setEditorItems] = useState<PdfTextLayoutItem[]>([]);
   const [editorViewport, setEditorViewport] = useState({ width: 0, height: 0 });
@@ -96,7 +100,9 @@ function ToolPage() {
   const needsRange = slug === "split" || slug === "delete-pages";
   const isEdit = slug === "edit";
   const isOcr = slug === "ocr";
-  const inputLabel = isImageTool ? "Select JPG or PNG images" : isMerge ? "Select PDF files to merge" : "Select a PDF file";
+  const isCloudConvertTool = ["pdf-to-word", "pdf-to-powerpoint", "pdf-to-excel", "word-to-pdf", "powerpoint-to-pdf", "excel-to-pdf", "html-to-pdf", "unlock-pdf", "protect-pdf"].includes(slug);
+  const inputLabel = isImageTool ? "Select JPG or PNG images" : isMerge ? "Select PDF files to merge" : isCloudConvertTool ? "Select a file for online conversion" : "Select a PDF file";
+  const cloudAccept = slug === "word-to-pdf" ? ".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" : slug === "powerpoint-to-pdf" ? ".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" : slug === "excel-to-pdf" ? ".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : slug === "html-to-pdf" ? ".html,.htm,text/html" : "application/pdf,.pdf";
 
   useEffect(() => {
     if (!isEdit || !files[0] || !editorCanvasRef.current) return;
@@ -227,6 +233,38 @@ function ToolPage() {
           result = [await ocrPdf(file)];
           break;
         }
+        case "crop-pdf": {
+          const file = files[0];
+          if (!file) throw new PdfToolError("Choose a PDF file first.");
+          result = [await cropPdf(file, Number(cropMargin))];
+          break;
+        }
+        case "pdf-to-word":
+        case "pdf-to-powerpoint":
+        case "pdf-to-excel":
+        case "word-to-pdf":
+        case "powerpoint-to-pdf":
+        case "excel-to-pdf":
+        case "html-to-pdf":
+        case "unlock-pdf":
+        case "protect-pdf": {
+          const file = files[0];
+          if (!file) throw new PdfToolError("Choose a file first.");
+          const formatBySlug: Record<string, string> = {
+            "pdf-to-word": "docx",
+            "pdf-to-powerpoint": "pptx",
+            "pdf-to-excel": "xlsx",
+            "word-to-pdf": "pdf",
+            "powerpoint-to-pdf": "pdf",
+            "excel-to-pdf": "pdf",
+            "html-to-pdf": "pdf",
+          };
+          const operation = slug === "unlock-pdf" ? "pdf/decrypt" : slug === "protect-pdf" ? "pdf/encrypt" : "convert";
+          const options = slug === "unlock-pdf" ? { password: cloudPassword } : slug === "protect-pdf" ? { set_password: cloudPassword } : undefined;
+          if ((slug === "unlock-pdf" || slug === "protect-pdf") && !cloudPassword) throw new PdfToolError("Enter a PDF password first.");
+          result = [await cloudConvertDownload(file, operation, formatBySlug[slug], options)];
+          break;
+        }
         case "page-numbers": {
           const file = files[0];
           if (!file) throw new PdfToolError("Choose a PDF file first.");
@@ -313,7 +351,7 @@ function ToolPage() {
                 id="pdf-files"
                 type="file"
                 multiple={isMerge || isImageTool}
-                accept={isImageTool ? "image/jpeg,image/png,.jpg,.jpeg,.png" : "application/pdf,.pdf"}
+                accept={isImageTool ? "image/jpeg,image/png,.jpg,.jpeg,.png" : isCloudConvertTool ? cloudAccept : "application/pdf,.pdf"}
                 onChange={onFilesChanged}
                 className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2.5 file:font-semibold file:text-primary-foreground hover:file:opacity-90"
                 aria-describedby="file-guidance"
@@ -449,6 +487,36 @@ function ToolPage() {
               </p>
             )}
 
+            {isCloudConvertTool && (slug === "unlock-pdf" || slug === "protect-pdf") && (
+              <div className="mt-5">
+                <label htmlFor="cloud-password" className="mb-2 block text-sm font-semibold">PDF password</label>
+                <input
+                  id="cloud-password"
+                  type="password"
+                  value={cloudPassword}
+                  onChange={(event) => setCloudPassword(event.currentTarget.value)}
+                  className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  placeholder="Enter password"
+                />
+              </div>
+            )}
+
+            {slug === "crop-pdf" && (
+              <div className="mt-5">
+                <label htmlFor="crop-margin" className="mb-2 block text-sm font-semibold">Crop margin (points)</label>
+                <input
+                  id="crop-margin"
+                  type="number"
+                  min="0"
+                  max="300"
+                  value={cropMargin}
+                  onChange={(event) => setCropMargin(event.currentTarget.value)}
+                  className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                />
+                <p className="mt-1.5 text-xs text-muted-foreground">The same margin is removed from all four sides of every page.</p>
+              </div>
+            )}
+
             {isViewer && (
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <Button variant="outline" disabled={busy || viewerPage <= 1} onClick={() => void changeViewerPage(viewerPage - 1)}>
@@ -537,4 +605,27 @@ function downloadFile(output: PdfDownload) {
 function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+async function cloudConvertDownload(
+  file: File,
+  operation: "convert" | "pdf/encrypt" | "pdf/decrypt",
+  outputFormat?: string,
+  options?: Record<string, string | boolean>,
+): Promise<PdfDownload> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (let index = 0; index < bytes.length; index += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+  }
+  const data = {
+    fileName: file.name,
+    fileBase64: btoa(binary),
+    operation,
+    ...(outputFormat ? { outputFormat } : {}),
+    ...(options ? { options } : {}),
+  };
+  const result = await cloudConvertFile({ data });
+  const outputBytes = Uint8Array.from(atob(result.contentBase64), (character) => character.charCodeAt(0));
+  return { name: result.name, blob: new Blob([outputBytes], { type: "application/octet-stream" }) };
 }

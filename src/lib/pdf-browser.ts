@@ -289,6 +289,19 @@ export async function rotatePdf(file: File): Promise<PdfDownload> {
   return pdfDownload(await document.save({ useObjectStreams: true }), `${fileStem(file.name)}-rotated.pdf`);
 }
 
+export async function cropPdf(file: File, margin: number): Promise<PdfDownload> {
+  if (!Number.isFinite(margin) || margin < 0 || margin > 300) throw new PdfToolError("Enter a crop margin from 0 to 300 points.");
+  const { PDFDocument } = await import("pdf-lib");
+  const document = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
+  for (const page of document.getPages()) {
+    const { width, height } = page.getSize();
+    const horizontal = Math.min(margin, Math.max(0, (width - 20) / 2));
+    const vertical = Math.min(margin, Math.max(0, (height - 20) / 2));
+    page.setCropBox(horizontal, vertical, width - horizontal * 2, height - vertical * 2);
+  }
+  return pdfDownload(await document.save({ useObjectStreams: true }), `${fileStem(file.name)}-cropped.pdf`);
+}
+
 export async function optimizePdf(file: File): Promise<PdfDownload> {
   const { PDFDocument } = await import("pdf-lib");
   const document = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
