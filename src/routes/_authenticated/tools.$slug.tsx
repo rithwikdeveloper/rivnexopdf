@@ -287,7 +287,10 @@ function ToolPage() {
         void supabase.from("tool_history").insert({ tool: slug, status: "completed", file_name: null });
       }
     } catch (cause) {
-      setError(cause instanceof PdfToolError ? cause.message : "We couldn't process that file. Check it is a valid, unencrypted PDF or supported image and try again.");
+      const fallbackMessage = isCloudConvertTool
+        ? "Online conversion failed. Check the CloudConvert API key, file format, and try again."
+        : "We couldn't process that file. Check it is a valid, unencrypted PDF or supported image and try again.";
+      setError(cause instanceof PdfToolError ? cause.message : cause instanceof Error ? cause.message : fallbackMessage);
     } finally {
       setBusy(false);
     }
